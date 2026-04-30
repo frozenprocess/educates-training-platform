@@ -5,6 +5,9 @@
 
 #@overlay/match-child-defaults missing_ok=True
 clusterPackages:
+  gateway-api:
+    #@ if/end hasattr(data.values, "clusterPackages") and hasattr(data.values.clusterPackages, "gateway-api") and hasattr(data.values.clusterPackages["gateway-api"], "enabled"):
+    enabled: #@ data.values.clusterPackages["gateway-api"].enabled
   kyverno:
     #@ if/end hasattr(data.values, "clusterPackages") and hasattr(data.values.clusterPackages, "kyverno") and hasattr(data.values.clusterPackages.kyverno, "enabled"):
     enabled: #@ data.values.clusterPackages.kyverno.enabled

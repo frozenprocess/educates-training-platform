@@ -9,6 +9,7 @@
 #@ orderedPackagesList = [
 #@    "cert-manager",
 #@    "contour",
+#@    "gateway-api",
 #@    "external-dns",
 #@    "certs",
 #@    "kyverno",

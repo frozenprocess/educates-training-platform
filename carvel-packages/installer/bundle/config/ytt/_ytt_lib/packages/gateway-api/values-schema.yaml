@@ -1,0 +1,8 @@
+#@data/values-schema
+---
+#! The gateway-api package vendors the upstream Gateway API standard-channel
+#! CRDs (Gateway, GatewayClass, HTTPRoute, ReferenceGrant, GRPCRoute). It has
+#! no configurable values today. Disable installation by setting
+#! clusterPackages.gateway-api.enabled=false (e.g. when the cluster already
+#! has Gateway API CRDs installed by another controller such as Istio or
+#! Envoy Gateway).

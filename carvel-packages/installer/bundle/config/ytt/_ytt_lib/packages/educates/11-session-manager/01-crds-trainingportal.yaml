@@ -159,6 +159,18 @@ spec:
                               type: string
                             namespace:
                               type: string
+                        gatewayApi:
+                          type: object
+                          properties:
+                            enabled:
+                              type: boolean
+                              description: |
+                                Per-portal override of the cluster-wide
+                                clusterIngress.gatewayApi.enabled flag.
+                                When set, this portal emits an HTTPRoute
+                                attached to the shared Gateway instead of
+                                an Ingress (or vice versa). When unset,
+                                the cluster default is used.
                     cookies:
                       type: object
                       properties:

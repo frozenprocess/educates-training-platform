@@ -8,6 +8,9 @@ clusterPackages:
   contour:
     #@ if/end hasattr(data.values, "clusterPackages") and hasattr(data.values.clusterPackages, "contour") and hasattr(data.values.clusterPackages.contour, "enabled"):
     enabled: #@ data.values.clusterPackages.contour.enabled
+  gateway-api:
+    #@ if/end hasattr(data.values, "clusterPackages") and hasattr(data.values.clusterPackages, "gateway-api") and hasattr(data.values.clusterPackages["gateway-api"], "enabled"):
+    enabled: #@ data.values.clusterPackages["gateway-api"].enabled
   cert-manager:
     #@ if/end hasattr(data.values, "clusterPackages") and hasattr(data.values.clusterPackages, "cert-manager") and hasattr(data.values.clusterPackages["cert-manager"], "enabled"):
     enabled: #@ data.values.clusterPackages["cert-manager"].enabled

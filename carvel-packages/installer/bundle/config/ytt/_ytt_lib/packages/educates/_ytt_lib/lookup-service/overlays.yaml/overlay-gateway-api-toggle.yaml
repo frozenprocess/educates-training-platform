@@ -1,0 +1,18 @@
+#@ load("@ytt:overlay", "overlay")
+#@ load("@ytt:data", "data")
+
+#! Feature-flag toggle. Exactly one of Ingress / HTTPRoute is kept based on
+#! gatewayApi. When the flag is off (the default), the HTTPRoute is
+#! removed and only the Ingress remains - identical to pre-migration
+#! behavior. When the flag is on, the Ingress is removed and only the
+#! HTTPRoute remains.
+
+#@ if data.values.gatewayApi:
+#@overlay/match by=overlay.subset({"kind":"Ingress","metadata":{"name":"lookup-service"}}), expects=1
+#@overlay/remove
+---
+#@ else:
+#@overlay/match by=overlay.subset({"kind":"HTTPRoute","metadata":{"name":"lookup-service"}}), expects=1
+#@overlay/remove
+---
+#@ end

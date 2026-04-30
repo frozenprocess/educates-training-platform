@@ -18,6 +18,11 @@
 #@ workshop_base_image = image_reference("base-environment")
 #@ workshop_base_image_pull_policy = image_pull_policy(workshop_base_image)
 
+#@ gw = getattr(data.values.clusterIngress, "gatewayApi", None)
+#@ gw_enabled = gw != None and getattr(gw, "enabled", False)
+#@ gw_name = getattr(gw, "gatewayName", "educates") if gw != None else "educates"
+#@ gw_listener = "https" if ingress_secret else "http"
+
 #@ def lookup_service_values():
 tld: #@ "{}.{}".format(data.values.lookupService.ingressPrefix, data.values.clusterIngress.domain)
 certName: #@ ingress_secret
@@ -27,6 +32,10 @@ image: #@ image
 imagePullPolicy: #@ image_pull_policy(image)
 workshopBaseImage: #@ workshop_base_image
 workshopBaseImagePullPolicy: #@ workshop_base_image_pull_policy
+gatewayApi: #@ gw_enabled
+gatewayName: #@ gw_name
+gatewayNamespace: #@ data.values.operator.namespace
+gatewayListener: #@ gw_listener
 #@ end
 
 #@ if data.values.lookupService.enabled:

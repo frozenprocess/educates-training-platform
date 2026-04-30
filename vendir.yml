@@ -96,6 +96,19 @@ directories:
           url: https://github.com/projectcontour/contour
           ref: v1.30.2
         newRootPath: examples/contour
+  #! Gateway API standard-channel CRDs. Contour 1.30.x is compatible with
+  #! Gateway API v1.1. Update both pins together if Contour is upgraded.
+  - path: carvel-packages/installer/bundle/config/ytt/_ytt_lib/packages/gateway-api/upstream
+    contents:
+      - path: .
+        githubRelease:
+          slug: kubernetes-sigs/gateway-api
+          tag: v1.1.0
+          disableAutoChecksumValidation: true
+          assetNames:
+            - standard-install.yaml
+        includePaths:
+          - standard-install.yaml
   - path: carvel-packages/installer/bundle/config/ytt/_ytt_lib/packages/external-dns/upstream
     contents:
       - path: .

@@ -117,6 +117,22 @@ clusterIngress:
   caNodeInjector:
     enabled: false
 
+  #! Gateway API migration toggle. When enabled, components emit HTTPRoute
+  #! resources attached to a shared Gateway instead of (or in addition to)
+  #! Ingress resources. Required: a Gateway API implementation in the cluster
+  #! and a GatewayClass matching gatewayClassName below. Contour ≥ 1.27 is
+  #! known good. The shared Gateway is provisioned by the educates package in
+  #! the operator namespace. Defaults are conservative: feature off, no extra
+  #! Gateway emitted.
+  gatewayApi:
+    enabled: false
+    #! Name of the GatewayClass to bind the shared Gateway to. The Gateway
+    #! API implementation must already provide this class.
+    gatewayClassName: "contour"
+    #! Name of the shared Gateway resource. Workshop / portal HTTPRoutes
+    #! attach to this Gateway via parentRefs.
+    gatewayName: "educates"
+
 #! Settings for overriding options for portal and workshop session cookies.
 
 sessionCookies:

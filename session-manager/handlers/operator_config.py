@@ -72,6 +72,19 @@ if not INGRESS_PROTOCOL:
     else:
         INGRESS_PROTOCOL = "http"
 
+GATEWAY_API_ENABLED = bool(
+    xget(config_values, "clusterIngress.gatewayApi.enabled", False)
+)
+GATEWAY_NAME = xget(
+    config_values, "clusterIngress.gatewayApi.gatewayName", "educates"
+) or "educates"
+GATEWAY_NAMESPACE = OPERATOR_NAMESPACE
+#! Listener name on the shared Gateway that app HTTPRoutes attach to.
+#! When TLS is configured, apps go on the HTTPS listener (HTTP gets the
+#! catch-all 301 redirect emitted by the educates-gateway package).
+#! Without TLS, only the HTTP listener exists.
+GATEWAY_LISTENER = "https" if INGRESS_SECRET else "http"
+
 SESSION_COOKIE_DOMAIN = xget(config_values, "sessionCookies.domain", "")
 
 CLUSTER_STORAGE_CLASS = xget(config_values, "clusterStorage.class", "")

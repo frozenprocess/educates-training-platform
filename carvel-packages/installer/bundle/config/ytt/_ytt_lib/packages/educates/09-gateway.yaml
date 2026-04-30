@@ -1,0 +1,29 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:library", "library")
+#@ load("@ytt:template", "template")
+
+#@ ingress_certificate = getattr(data.values.clusterIngress.tlsCertificate, "tls.crt")
+#@ ingress_private_key = getattr(data.values.clusterIngress.tlsCertificate, "tls.key")
+
+#@ if data.values.clusterIngress.tlsCertificateRef.name != None:
+#@   ingress_secret = data.values.clusterIngress.tlsCertificateRef.name
+#@ elif (ingress_certificate and ingress_private_key):
+#@   ingress_secret = "{}-tls".format(data.values.clusterIngress.domain)
+#@ else:
+#@   ingress_secret = ""
+#@ end
+
+#@ gw = getattr(data.values.clusterIngress, "gatewayApi", None)
+#@ gw_enabled = gw != None and getattr(gw, "enabled", False)
+
+#@ def gateway_values():
+namespace: #@ data.values.operator.namespace
+gatewayClassName: #@ getattr(gw, "gatewayClassName", "contour")
+gatewayName: #@ getattr(gw, "gatewayName", "educates")
+hostname: #@ "*.{}".format(data.values.clusterIngress.domain)
+certName: #@ ingress_secret
+#@ end
+
+#@ if gw_enabled:
+--- #@ template.replace(library.get("educates-gateway").with_data_values(gateway_values(), plain=True).eval())
+#@ end

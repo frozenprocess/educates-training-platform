@@ -1,11 +1,20 @@
 #@ load("@ytt:data", "data")
 
+#@ pss = data.values.clusterSecurity.policyEngine == "pod-security-standards"
+#@ gw = getattr(data.values.clusterIngress, "gatewayApi", None)
+#@ gw_enabled = gw != None and getattr(gw, "enabled", False)
+
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: #@ data.values.operator.namespace
-  #@ if data.values.clusterSecurity.policyEngine == "pod-security-standards":
+  #@ if pss or gw_enabled:
   labels:
+    #@ if pss:
     pod-security.kubernetes.io/enforce: baseline
+    #@ end
+    #@ if gw_enabled:
+    educates.dev/route-attachable: "true"
+    #@ end
   #@ end

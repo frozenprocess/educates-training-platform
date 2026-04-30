@@ -1,0 +1,23 @@
+#! HTTPRoute alternative to ingresses.yaml. Both resources are rendered by
+#! the lookup-service library; the gateway-api toggle overlay deletes
+#! whichever one does not match the feature flag. HOST and parent gateway
+#! references are filled in by overlays.yaml/overlay-httproute.yaml.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: lookup-service
+  namespace: educates
+spec:
+  parentRefs:
+    - name: GATEWAY_NAME
+      namespace: GATEWAY_NAMESPACE
+  hostnames:
+    - HOST
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: lookup-service
+          port: 80

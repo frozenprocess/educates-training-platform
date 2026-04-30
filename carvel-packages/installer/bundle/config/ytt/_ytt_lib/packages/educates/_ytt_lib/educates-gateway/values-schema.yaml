@@ -1,0 +1,20 @@
+#@data/values-schema
+---
+#! Shared Gateway provisioned by Educates for HTTPRoute attachment during
+#! the Ingress -> Gateway API migration. All values are passed in by the
+#! parent educates package's 09-gateway.yaml.
+
+#! Namespace where the Gateway is created. Workshop / portal namespaces
+#! attach HTTPRoutes via parentRef.namespace=this value.
+namespace: "educates"
+#! GatewayClass name. The cluster's Gateway API implementation must
+#! provide a GatewayClass with this name (e.g. "contour").
+gatewayClassName: "contour"
+#! Gateway resource name. Used as parentRef.name on every HTTPRoute.
+gatewayName: "educates"
+#! Wildcard hostname for the Gateway listeners. Typically
+#! "*.{clusterIngress.domain}".
+hostname: ""
+#! TLS Secret name in the Gateway's namespace. When empty, the HTTPS
+#! listener and the HTTP -> HTTPS redirect HTTPRoute are not emitted.
+certName: ""

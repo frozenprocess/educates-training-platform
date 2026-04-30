@@ -64,6 +64,19 @@ spec:
                           type: string
                         class:
                           type: string
+                        gatewayApi:
+                          type: object
+                          properties:
+                            enabled:
+                              type: boolean
+                              description: |
+                                Per-environment override of the
+                                cluster-wide
+                                clusterIngress.gatewayApi.enabled flag.
+                                When set, sessions in this environment
+                                emit HTTPRoutes attached to the shared
+                                Gateway instead of Ingress resources.
+                                When unset, the cluster default is used.
                     env:
                       type: array
                       items:

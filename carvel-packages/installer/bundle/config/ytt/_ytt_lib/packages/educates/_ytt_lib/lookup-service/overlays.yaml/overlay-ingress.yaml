@@ -1,6 +1,10 @@
 #@ load("@ytt:overlay", "overlay")
 #@ load("@ytt:data", "data")
 
+#! When gatewayApi is enabled the Ingress has been removed by the toggle
+#! overlay and there is nothing to match against. Skip in that case.
+#@ if not data.values.gatewayApi:
+
 #@overlay/match by=overlay.subset({"kind":"Ingress"})
 ---
 metadata:
@@ -23,3 +27,5 @@ spec:
   - hosts:
     - #@ data.values.tld
     secretName: #@ data.values.certName
+
+#@ end

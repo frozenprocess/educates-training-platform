@@ -1,0 +1,20 @@
+#@ load("@ytt:overlay", "overlay")
+#@ load("@ytt:data", "data")
+
+#! When gatewayApi is disabled the HTTPRoute has been removed by the
+#! toggle overlay; skip the templating.
+#@ if data.values.gatewayApi:
+
+#@overlay/match by=overlay.subset({"kind":"HTTPRoute","metadata":{"name":"lookup-service"}})
+---
+spec:
+  parentRefs:
+    #@overlay/match by=overlay.index(0)
+    - name: #@ data.values.gatewayName
+      namespace: #@ data.values.gatewayNamespace
+      sectionName: #@ data.values.gatewayListener
+  hostnames:
+    #@overlay/match by=overlay.index(0)
+    - #@ data.values.tld
+
+#@ end

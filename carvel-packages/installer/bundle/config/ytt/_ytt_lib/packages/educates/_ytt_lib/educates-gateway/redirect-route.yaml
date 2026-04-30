@@ -1,0 +1,29 @@
+#@ load("@ytt:data", "data")
+
+#! Catch-all HTTPRoute that 301-redirects every HTTP request received on
+#! the shared Gateway's HTTP listener to HTTPS. Equivalent to the
+#! nginx.ingress.kubernetes.io/force-ssl-redirect annotation that the
+#! Ingress overlays apply today. Only emitted when TLS is configured.
+
+#@ if data.values.certName:
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: educates-https-redirect
+  namespace: #@ data.values.namespace
+  labels:
+    training.educates.dev/component: gateway
+spec:
+  parentRefs:
+    - name: #@ data.values.gatewayName
+      sectionName: http
+  hostnames:
+    - #@ data.values.hostname
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+#@ end

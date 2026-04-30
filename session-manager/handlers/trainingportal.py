@@ -4,14 +4,17 @@ import kopf
 import pykube
 
 from .analytics import report_analytics_event
+from .gateway_api import httproutes_from_ingress, should_use_gateway_api
 from .helpers import image_pull_policy, resource_owned_by, xget
-from .objects import SecretCopier
+from .objects import Resource, SecretCopier
 from .operator_config import (AMPLITUDE_TRACKING_ID, ANALYTICS_WEBHOOK_URL,
                               CLARITY_TRACKING_ID,
                               CLUSTER_SECURITY_POLICY_ENGINE,
                               CLUSTER_STORAGE_CLASS, CLUSTER_STORAGE_GROUP,
                               CLUSTER_STORAGE_USER, DEFAULT_THEME_NAME,
-                              FRAME_ANCESTORS, GOOGLE_TRACKING_ID,
+                              FRAME_ANCESTORS, GATEWAY_API_ENABLED,
+                              GATEWAY_LISTENER, GATEWAY_NAME,
+                              GATEWAY_NAMESPACE, GOOGLE_TRACKING_ID,
                               INGRESS_CA_SECRET, INGRESS_CLASS, INGRESS_DOMAIN,
                               INGRESS_PROTOCOL, INGRESS_SECRET,
                               OPERATOR_NAMESPACE, PORTAL_ADMIN_PASSWORD,
@@ -95,6 +98,17 @@ def training_portal_create(name, uid, body, spec, status, patch, runtime, retry,
         portal_hostname = ingress_hostname
 
     portal_url = f"{INGRESS_PROTOCOL}://{portal_hostname}"
+
+    # Per-portal Gateway API toggle. Defaults to the cluster-wide flag but
+    # individual TrainingPortal resources can opt in or out via
+    # spec.portal.ingress.gatewayApi.enabled - this lets operators canary
+    # one portal at a time during the migration. Computed up front because
+    # the namespace creation, TLS secret copier, and resource creation
+    # downstream all branch on it.
+
+    use_gateway_api = should_use_gateway_api(
+        xget(spec, "portal.ingress"), global_default=GATEWAY_API_ENABLED
+    )
 
     # Calculate admin password and api credentials for portal management.
 
@@ -386,6 +400,11 @@ def training_portal_create(name, uid, body, spec, status, patch, runtime, retry,
         namespace_body["metadata"]["labels"][
             "pod-security.kubernetes.io/enforce"
         ] = "baseline"
+
+    if use_gateway_api:
+        namespace_body["metadata"]["labels"][
+            "educates.dev/route-attachable"
+        ] = "true"
 
     kopf.adopt(namespace_body)
 
@@ -911,9 +930,31 @@ def training_portal_create(name, uid, body, spec, status, patch, runtime, retry,
             }
         )
 
+    # Equivalent HTTPRoute(s) used when the per-portal Gateway API toggle is
+    # on. The helper handles annotation translation and naming. The route
+    # attaches to the shared educates Gateway via parentRef, so TLS is
+    # terminated on the Gateway's listener (using the cluster-wide cert) and
+    # the per-portal TLS secret copy below is skipped. HTTPS redirect is
+    # handled by the Gateway's catch-all redirect HTTPRoute, not here.
+
+    httproute_bodies = httproutes_from_ingress(
+        ingress_body,
+        gateway_name=GATEWAY_NAME,
+        gateway_namespace=GATEWAY_NAMESPACE,
+        gateway_listener=GATEWAY_LISTENER,
+    )
+
+    if use_gateway_api and xget(spec, "portal.ingress.tlsCertificateRef.name"):
+        logger.warning(
+            "portal.ingress.tlsCertificateRef on training portal %s is "
+            "ignored when Gateway API mode is active; the shared Gateway's "
+            "listener certificate is used instead.",
+            portal_name,
+        )
+
     ingress_secret_copier_body = ""
 
-    if INGRESS_SECRET:
+    if INGRESS_SECRET and not use_gateway_api:
         ingress_secret_name = xget(spec, "portal.ingress.tlsCertificateRef.name")
         ingress_secret_namespace = xget(
             spec, "portal.ingress.tlsCertificateRef.namespace"
@@ -1055,7 +1096,11 @@ def training_portal_create(name, uid, body, spec, status, patch, runtime, retry,
         pykube.PersistentVolumeClaim(api, persistent_volume_claim_body).create()
         pykube.ConfigMap(api, config_map_body).create()
         pykube.Service(api, service_body).create()
-        pykube.Ingress(api, ingress_body).create()
+        if use_gateway_api:
+            for httproute_body in httproute_bodies:
+                Resource(api, httproute_body).create()
+        else:
+            pykube.Ingress(api, ingress_body).create()
         pykube.Deployment(api, deployment_body).create()
 
     except pykube.exceptions.KubernetesError as exc:

@@ -1,0 +1,50 @@
+#@ load("@ytt:data", "data")
+
+#! Shared Gateway for Educates. Workshop session, training portal and
+#! lookup-service HTTPRoutes attach to this Gateway by parentRef. The HTTP
+#! listener exists unconditionally. The HTTPS listener is only emitted when
+#! a TLS Secret name has been provided.
+#!
+#! Namespaces are allowed to attach HTTPRoutes by carrying the label
+#! educates.dev/route-attachable: "true". The educates namespace itself,
+#! workshop namespaces, and portal namespaces are labeled by the operator
+#! when they are created.
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: #@ data.values.gatewayName
+  namespace: #@ data.values.namespace
+  labels:
+    training.educates.dev/component: gateway
+spec:
+  gatewayClassName: #@ data.values.gatewayClassName
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: #@ data.values.hostname
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              educates.dev/route-attachable: "true"
+    #@ if data.values.certName:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: #@ data.values.hostname
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: #@ data.values.certName
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              educates.dev/route-attachable: "true"
+    #@ end
